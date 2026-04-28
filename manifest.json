@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "MangaBuff Quiz Helper",
+  "version": "1.0",
+  "description": "Автоматически запоминает и выбирает правильные ответы на викторине MangaBuff",
+  "permissions": [
+    "storage",
+    "scripting",
+    "tabs",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://mangabuff.ru/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://mangabuff.ru/quiz*"],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["injected.js"],
+      "matches": ["https://mangabuff.ru/*"]
+    }
+  ]
+}

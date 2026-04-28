@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&display=swap');
+
+:root {
+  --bg:     #080b0f;
+  --bg1:    #0d1117;
+  --bg2:    #111820;
+  --bg3:    #16202e;
+  --line:   #1a2535;
+  --line2:  #223040;
+  --dim:    #2a3d52;
+  --mute:   #445a72;
+  --soft:   #7090aa;
+  --text:   #c8daea;
+  --green:  #00e676;
+  --green2: #00b85a;
+  --red:    #ff4444;
+  --amber:  #ffaa00;
+  --blue:   #4db8ff;
+  --cyan:   #00e5cc;
+  --purple: #bb88ff;
+}
+*,*::before,*::after { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family:'IBM Plex Mono','Cascadia Code',Consolas,monospace;
+  width:420px; background:var(--bg); color:var(--text);
+  font-size:11px; overflow-x:hidden;
+}
+body::after {
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:9999;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.06) 2px,rgba(0,0,0,.06) 4px);
+}
+
+/* TOP BAR */
+.topbar {
+  display:flex; align-items:center; gap:8px;
+  padding:9px 12px 8px; background:var(--bg1); border-bottom:1px solid var(--line);
+}
+.logo { font-size:10px; font-weight:700; letter-spacing:2px; color:var(--green); text-transform:uppercase; }
+.logo span { color:var(--mute); font-weight:400; }
+.topbar-right { margin-left:auto; }
+
+.pill {
+  display:flex; align-items:center; gap:5px;
+  background:var(--bg2); border:1px solid var(--line2);
+  border-radius:20px; padding:3px 9px;
+  font-size:9px; font-weight:600; letter-spacing:.5px;
+  color:var(--soft); text-transform:uppercase; transition:all .3s;
+}
+.pill .dot {
+  width:6px; height:6px; border-radius:50%; background:var(--dim); flex-shrink:0;
+  transition:background .3s, box-shadow .3s;
+}
+.pill.running { border-color:color-mix(in srgb,var(--green) 35%,transparent); color:var(--green); }
+.pill.running .dot { background:var(--green); box-shadow:0 0 7px var(--green); animation:blink 1.4s ease-in-out infinite; }
+.pill.stopped { border-color:color-mix(in srgb,var(--red) 30%,transparent); color:var(--red); }
+.pill.stopped .dot { background:var(--red); }
+.pill.no-tab  { border-color:color-mix(in srgb,var(--amber) 30%,transparent); color:var(--amber); }
+.pill.no-tab  .dot { background:var(--amber); }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+/* WARN BANNER */
+.warn-banner {
+  display:none; align-items:center; gap:8px;
+  background:color-mix(in srgb,var(--amber) 7%,transparent);
+  border-bottom:1px solid color-mix(in srgb,var(--amber) 20%,transparent);
+  padding:7px 12px; font-size:10px; color:var(--amber);
+}
+.warn-banner.show { display:flex; }
+.warn-banner a {
+  margin-left:auto; color:var(--blue); text-decoration:none; font-weight:600;
+  cursor:pointer; white-space:nowrap;
+}
+.warn-banner a:hover { text-decoration:underline; }
+
+/* HERO */
+.hero {
+  padding:14px 12px 12px; background:var(--bg1); border-bottom:1px solid var(--line);
+  display:flex; flex-direction:column; gap:10px;
+}
+.btn-row { display:flex; gap:8px; }
+.btn-main {
+  flex:1; display:flex; align-items:center; justify-content:center; gap:8px;
+  padding:13px 12px; border-radius:6px; border:1px solid transparent;
+  font-family:inherit; font-size:13px; font-weight:700;
+  letter-spacing:1.5px; text-transform:uppercase;
+  cursor:pointer; transition:transform .08s, box-shadow .25s, background .15s;
+  user-select:none;
+}
+.btn-main:active:not(:disabled) { transform:scale(.97); }
+.btn-main:disabled { opacity:.32; cursor:not-allowed; }
+.btn-main .ico { font-size:15px; }
+
+.btn-start {
+  background:linear-gradient(135deg,#003d1f,#005a2c);
+  border-color:var(--green2); color:var(--green);
+}
+.btn-start:hover:not(:disabled) {
+  background:linear-gradient(135deg,#005a2c,#007a3d);
+  box-shadow:0 0 22px color-mix(in srgb,var(--green) 22%,transparent);
+}
+.btn-start.active {
+  background:linear-gradient(135deg,#006030,#008540);
+  border-color:var(--green);
+  box-shadow:0 0 28px color-mix(in srgb,var(--green) 32%,transparent);
+}
+.btn-stop {
+  background:linear-gradient(135deg,#2a0808,#400d0d);
+  border-color:#8a2020; color:var(--red);
+}
+.btn-stop:hover:not(:disabled) {
+  background:linear-gradient(135deg,#400d0d,#5a1010);
+  box-shadow:0 0 20px color-mix(in srgb,var(--red) 20%,transparent);
+}
+
+.stats { display:flex; gap:6px; }
+.sc {
+  flex:1; background:var(--bg2); border:1px solid var(--line);
+  border-radius:5px; padding:7px 10px;
+}
+.sc-n { font-size:19px; font-weight:700; color:var(--blue); line-height:1; }
+.sc-n.g { color:var(--green); }
+.sc-n.c { color:var(--cyan); }
+.sc-l { font-size:9px; color:var(--mute); text-transform:uppercase; letter-spacing:.7px; margin-top:2px; }
+
+/* TABS */
+.tabs { display:flex; background:var(--bg1); border-bottom:1px solid var(--line); }
+.tab {
+  flex:1; padding:8px 4px 7px; font-size:10px; font-weight:600; text-align:center;
+  cursor:pointer; color:var(--mute);
+  border-bottom:2px solid transparent; margin-bottom:-1px;
+  transition:color .15s, border-color .15s; user-select:none;
+  letter-spacing:.5px; text-transform:uppercase;
+}
+.tab:hover { color:var(--soft); }
+.tab.active { color:var(--blue); border-bottom-color:var(--blue); }
+
+.panel { display:none; }
+.panel.active { display:block; }
+
+/* LOG */
+.toolbar { display:flex; gap:5px; padding:9px 10px 0; align-items:center; }
+.fsel {
+  flex:1; background:var(--bg2); border:1px solid var(--line2);
+  color:var(--text); border-radius:5px; padding:5px 22px 5px 8px;
+  font-family:inherit; font-size:10px; outline:none; -webkit-appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%232a3d52'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 7px center;
+  transition:border-color .15s;
+}
+.fsel:focus { border-color:var(--blue); }
+.fsel option { background:#111820; }
+
+.ibtn {
+  background:var(--bg2); border:1px solid var(--line2); color:var(--soft);
+  border-radius:5px; padding:5px 9px; font-size:13px; cursor:pointer;
+  line-height:1; transition:all .15s; font-family:inherit; display:flex; align-items:center;
+}
+.ibtn:hover { background:var(--bg3); color:var(--text); }
+.ibtn.del:hover { border-color:color-mix(in srgb,var(--red) 35%,transparent); color:var(--red); background:color-mix(in srgb,var(--red) 6%,transparent); }
+
+#logBox {
+  margin:8px 10px 0; height:276px; overflow-y:auto;
+  background:var(--bg); border:1px solid var(--line); border-radius:5px; font-size:10.5px;
+}
+#logBox::-webkit-scrollbar { width:3px; }
+#logBox::-webkit-scrollbar-thumb { background:var(--dim); border-radius:2px; }
+.le { padding:3px 8px; border-bottom:1px solid rgba(26,37,53,.6); display:flex; flex-direction:column; gap:1px; transition:background .08s; }
+.le:hover { background:var(--bg1); }
+.le:last-child { border:none; }
+.le-row { display:flex; align-items:baseline; gap:5px; }
+.ts { color:var(--dim); font-size:9.5px; flex-shrink:0; }
+.lv { font-size:8.5px; font-weight:700; letter-spacing:.4px; border-radius:2px; padding:1px 4px; flex-shrink:0; }
+.lv-INFO   { background:color-mix(in srgb,var(--blue)   15%,transparent); color:var(--blue); }
+.lv-OK     { background:color-mix(in srgb,var(--green)  15%,transparent); color:var(--green); }
+.lv-WARN   { background:color-mix(in srgb,var(--amber)  15%,transparent); color:var(--amber); }
+.lv-ERR    { background:color-mix(in srgb,var(--red)    15%,transparent); color:var(--red); }
+.lv-DBG    { background:color-mix(in srgb,var(--purple) 15%,transparent); color:var(--purple); }
+.lv-INJECT { background:color-mix(in srgb,var(--cyan)   15%,transparent); color:var(--cyan); }
+.lmsg { color:var(--text); }
+.ldata {
+  color:var(--soft); font-size:9.5px; white-space:pre-wrap; word-break:break-all;
+  padding:2px 6px; background:rgba(0,0,0,.25);
+  border-left:2px solid var(--line2); border-radius:0 2px 2px 0; margin-top:1px;
+}
+.log-meta { font-size:9px; color:var(--dim); margin:5px 10px 8px; text-align:right; }
+
+/* DB */
+.db-bar { display:flex; gap:5px; padding:9px 10px 0; }
+.sinput {
+  flex:1; background:var(--bg2); border:1px solid var(--line2); color:var(--text);
+  border-radius:5px; padding:5px 8px 5px 26px; font-family:inherit; font-size:10px;
+  outline:none; transition:border-color .15s;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%232a3d52' stroke-width='2.5'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:7px center;
+}
+.sinput:focus { border-color:var(--blue); }
+.sinput::placeholder { color:var(--dim); }
+#qList {
+  margin:7px 10px 10px; max-height:272px; overflow-y:auto;
+  background:var(--bg); border:1px solid var(--line); border-radius:5px;
+}
+#qList::-webkit-scrollbar { width:3px; }
+#qList::-webkit-scrollbar-thumb { background:var(--dim); border-radius:2px; }
+.qi { padding:6px 9px; border-bottom:1px solid rgba(26,37,53,.6); transition:background .08s; }
+.qi:hover { background:var(--bg1); }
+.qi:last-child { border:none; }
+.qq { color:var(--text); line-height:1.4; font-size:10.5px; }
+.qa { color:var(--green); font-size:10px; margin-top:2px; font-weight:600; }
+.qa::before { content:'→ '; color:var(--dim); }
+.hi { background:color-mix(in srgb,var(--amber) 28%,transparent); border-radius:2px; }
+
+/* TOOLS */
+.tsec { padding:9px 10px 0; }
+.slbl { font-size:8.5px; text-transform:uppercase; letter-spacing:1.5px; color:var(--dim); padding-bottom:5px; margin-bottom:6px; border-bottom:1px solid var(--line); }
+.brow { display:flex; flex-direction:column; gap:4px; margin-bottom:8px; }
+.btn {
+  display:flex; align-items:center; gap:8px; width:100%; padding:8px 10px;
+  border:1px solid transparent; border-radius:5px; font-family:inherit; font-size:10.5px; font-weight:600;
+  cursor:pointer; transition:background .15s, transform .08s; text-align:left;
+}
+.btn:active { transform:scale(.98); }
+.bico { font-size:13px; flex-shrink:0; }
+.btn-blue { background:linear-gradient(135deg,#0d2d50,#0d3a6b); border-color:#1455a0; color:var(--blue); }
+.btn-blue:hover { background:linear-gradient(135deg,#0d3a6b,#0f4880); }
+.btn-gray { background:var(--bg2); border-color:var(--line2); color:var(--text); }
+.btn-gray:hover { background:var(--bg3); }
+.btn-red  { background:color-mix(in srgb,var(--red) 8%,transparent); border-color:color-mix(in srgb,var(--red) 20%,transparent); color:var(--red); }
+.btn-red:hover { background:color-mix(in srgb,var(--red) 14%,transparent); }
+
+.cbar {
+  display:none; align-items:center; justify-content:space-between;
+  background:color-mix(in srgb,var(--red) 7%,transparent);
+  border:1px solid color-mix(in srgb,var(--red) 22%,transparent);
+  border-radius:5px; padding:7px 10px; font-size:10px; color:var(--soft);
+}
+.cbar.show { display:flex; animation:fd .15s ease; }
+.cbtns { display:flex; gap:5px; }
+.cbtn { padding:3px 10px; border-radius:4px; font-family:inherit; font-size:10px; font-weight:700; cursor:pointer; border:1px solid transparent; transition:background .15s; }
+.cyes { background:var(--red); color:#fff; }
+.cyes:hover { background:#d93030; }
+.cno  { background:var(--bg3); color:var(--soft); border-color:var(--line2); }
+.cno:hover { background:var(--bg2); }
+
+/* SETTINGS */
+.setting-row { background:var(--bg2); border:1px solid var(--line2); border-radius:6px; padding:10px 10px 8px; margin-bottom:8px; }
+.setting-head { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; }
+.setting-lbl { font-size:10.5px; color:var(--text); font-weight:600; }
+.setting-val { font-size:13px; font-weight:700; color:var(--cyan); letter-spacing:.5px; }
+.slider-wrap { display:flex; align-items:center; gap:7px; margin-bottom:6px; }
+.slider-edge { font-size:9px; color:var(--dim); flex-shrink:0; }
+.slider {
+  flex:1; -webkit-appearance:none; appearance:none;
+  height:4px; border-radius:2px; outline:none; cursor:pointer;
+  background:linear-gradient(to right, var(--cyan) 0%, var(--cyan) var(--pct,30%), var(--line2) var(--pct,30%), var(--line2) 100%);
+}
+.slider::-webkit-slider-thumb {
+  -webkit-appearance:none; width:14px; height:14px; border-radius:50%;
+  background:var(--cyan); border:2px solid var(--bg);
+  box-shadow:0 0 6px color-mix(in srgb,var(--cyan) 50%,transparent);
+  transition:box-shadow .15s;
+}
+.slider::-webkit-slider-thumb:hover { box-shadow:0 0 10px color-mix(in srgb,var(--cyan) 70%,transparent); }
+.setting-hint { font-size:9px; color:var(--dim); line-height:1.5; }
+.ei { font-size:22px; display:block; margin-bottom:4px; opacity:.4; }
+
+#toast {
+  position:fixed; bottom:10px; left:50%; transform:translateX(-50%) translateY(8px);
+  background:var(--bg3); border:1px solid var(--line2); color:var(--text);
+  border-radius:6px; padding:7px 14px; font-family:inherit; font-size:10.5px; font-weight:600;
+  pointer-events:none; opacity:0; z-index:99999; transition:opacity .2s, transform .2s;
+  white-space:nowrap; display:flex; align-items:center; gap:6px; letter-spacing:.3px;
+}
+#toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+#toast.tok  { border-color:color-mix(in srgb,var(--green) 40%,transparent); color:var(--green); }
+#toast.twrn { border-color:color-mix(in srgb,var(--amber) 40%,transparent); color:var(--amber); }
+#toast.terr { border-color:color-mix(in srgb,var(--red)   40%,transparent); color:var(--red); }
+
+@keyframes fd { from{opacity:0;transform:translateY(-4px)} to{opacity:1;transform:translateY(0)} }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">QUIZ<span>/</span>HELPER</div>
+  <div class="topbar-right">
+    <div class="pill" id="statusPill">
+      <div class="dot"></div>
+      <span id="statusText">ПРОВЕРКА...</span>
+    </div>
+  </div>
+</div>
+
+<!-- WARN BANNER (только когда нет quiz-вкладки) -->
+<div class="warn-banner" id="noTabWarn">
+  ⚠ Вкладка mangabuff.ru/quiz не открыта
+  <a id="btnGoto">→ Открыть</a>
+</div>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="btn-row">
+    <button class="btn-main btn-start" id="btnStart" disabled>
+      <span class="ico">▶</span> СТАРТ
+    </button>
+    <button class="btn-main btn-stop" id="btnStop" disabled>
+      <span class="ico">■</span> СТОП
+    </button>
+  </div>
+  <div class="stats">
+    <div class="sc">
+      <div class="sc-n g" id="scDB">—</div>
+      <div class="sc-l">Вопросов</div>
+    </div>
+    <div class="sc">
+      <div class="sc-n" id="scLog">—</div>
+      <div class="sc-l">Логов</div>
+    </div>
+    <div class="sc">
+      <div class="sc-n c" id="scAns">—</div>
+      <div class="sc-l">Ответов</div>
+    </div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" data-p="logs">ЛОГИ</div>
+  <div class="tab" data-p="db">БАЗА</div>
+  <div class="tab" data-p="tools">ИНСТРУМЕНТЫ</div>
+</div>
+
+<!-- LOGS -->
+<div class="panel active" id="p-logs">
+  <div class="toolbar">
+    <select class="fsel" id="lvFilter">
+      <option value="">// все уровни</option>
+      <option value="OK">OK</option>
+      <option value="INFO">INFO</option>
+      <option value="INJECT">INJECT</option>
+      <option value="WARN">WARN</option>
+      <option value="ERR">ERR</option>
+      <option value="DBG">DBG</option>
+    </select>
+    <button class="ibtn" id="btnRefresh" title="Обновить">↺</button>
+    <button class="ibtn del" id="btnClearLog" title="Очистить">✕</button>
+  </div>
+  <div id="logBox"><div class="empty"><span class="ei">▋</span>Нажмите ↺ для загрузки</div></div>
+  <div class="log-meta" id="logMeta"></div>
+</div>
+
+<!-- DB -->
+<div class="panel" id="p-db">
+  <div class="db-bar">
+    <input class="sinput" id="dbSearch" placeholder="поиск по вопросу / ответу..." autocomplete="off">
+    <button class="ibtn" id="btnLoadDB" title="Обновить">↺</button>
+  </div>
+  <div id="qList"><div class="empty"><span class="ei">▋</span>Нажмите ↺ для загрузки</div></div>
+</div>
+
+<!-- TOOLS -->
+<div class="panel" id="p-tools">
+  <div class="tsec">
+    <div class="slbl">// Экспорт / Импорт</div>
+    <div class="brow">
+      <button class="btn btn-blue" id="btnExportDB"><span class="bico">↓</span>Экспорт базы (JSON)</button>
+      <label class="btn btn-gray" style="cursor:pointer">
+        <span class="bico">↑</span>Импорт базы
+        <input type="file" id="importFile" accept=".json" style="display:none">
+      </label>
+      <button class="btn btn-gray" id="btnExportLog"><span class="bico">↓</span>Экспорт логов (JSON)</button>
+    </div>
+  </div>
+  <div class="tsec">
+    <div class="slbl">// Настройки</div>
+    <div class="setting-row">
+      <div class="setting-head">
+        <span class="setting-lbl">Задержка перед кликом</span>
+        <span class="setting-val"><span id="cdVal">3500</span> мс</span>
+      </div>
+      <div class="slider-wrap">
+        <span class="slider-edge">500</span>
+        <input type="range" id="cdSlider" class="slider" min="500" max="10000" step="250" value="3500">
+        <span class="slider-edge">10000</span>
+      </div>
+      <div class="setting-hint">Минимальное время до клика по ответу. Увеличьте при ошибках 429.</div>
+    </div>
+  </div>
+  <div class="tsec">
+    <div class="slbl">// Опасная зона</div>
+    <div class="brow">
+      <button class="btn btn-red" id="btnClearDB"><span class="bico">⌫</span>Очистить базу вопросов</button>
+      <div class="cbar" id="cbarDB">
+        <span>Удалить всю базу? Необратимо.</span>
+        <div class="cbtns">
+          <button class="cbtn cno" id="cDBno">отмена</button>
+          <button class="cbtn cyes" id="cDByes">удалить</button>
+        </div>
+      </div>
+      <button class="btn btn-red" id="btnClearAllLog"><span class="bico">⌫</span>Очистить логи</button>
+      <div class="cbar" id="cbarLog">
+        <span>Удалить все логи?</span>
+        <div class="cbtns">
+          <button class="cbtn cno" id="cLogno">отмена</button>
+          <button class="cbtn cyes" id="cLogyes">удалить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script src="popup.js"></script>
+</body>
+</html>
